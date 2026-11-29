@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Feet First</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade, cartoon rooftop at dusk
+   IDEA: a cat dropping past a city tower; you turn it feet-down
+   PICTURE: full-screen canvas scene, ginger cat, lit windows, rising pavement
+   COLOUR and TYPE: dusk violet to peach sky, ginger cat, gold accent; Baloo 2
+   LAYOUT: game fills screen; HUD top; cards centred; touch pad at bottom */
+:root{--ink:#2a1d4a;--card:#fff7ec;--accent:#e8681c;--gold:#ffc93c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#241a52;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{font-family:'Baloo 2',system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 8px) 14px 0;font-weight:700;font-size:18px;line-height:1.1;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.hud small{display:block;font-size:13px;font-weight:500;opacity:.85}
+.hud .r{text-align:right}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,14,50,.5)}
+.panel[hidden]{display:none}
+.card{background:var(--card);color:var(--ink);border-radius:26px;padding:22px 20px 20px;max-width:360px;width:100%;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.22);max-height:calc(100vh - 40px);overflow:auto}
+h1{font-size:50px;line-height:1;margin:0;font-weight:800;color:var(--accent)}
+h2{font-size:40px;line-height:1.05;margin:0;font-weight:800}
+p{margin:6px 0 0;font-size:16px;line-height:1.4}
+.muted{opacity:.7;font-size:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0 6px;background:#f1e3cf;padding:5px;border-radius:16px}
+.seg button{border:0;background:transparent;font:700 16px 'Baloo 2',system-ui;color:var(--ink);border-radius:12px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.12);color:var(--accent)}
+.desc{min-height:44px;font-size:15px}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:10px;font-size:15px;font-weight:500}
+.row input[type=range]{flex:1;accent-color:var(--accent)}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.go{display:block;width:100%;margin-top:16px;border:0;border-radius:18px;background:var(--accent);color:#fff;font:800 22px 'Baloo 2',system-ui;min-height:56px;box-shadow:0 5px 0 #a8440c;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a8440c}
+.ghost{display:block;width:100%;margin-top:8px;border:0;background:transparent;color:var(--ink);font:700 16px 'Baloo 2',system-ui;min-height:44px;cursor:pointer;opacity:.75}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.big{font-size:64px;font-weight:800;line-height:1}
+#pad{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:0 16px calc(env(safe-area-inset-bottom) + 16px);pointer-events:none}
+#pad[hidden]{display:none}
+#pad button{pointer-events:auto;border:0;border-radius:50%;width:76px;height:76px;background:rgba(255,255,255,.22);color:#fff;font:800 34px system-ui;backdrop-filter:blur(4px);touch-action:none}
+#pad #bs{border-radius:38px;width:auto;flex:1;max-width:160px;font:800 20px 'Baloo 2',system-ui}
+#pad button.on{background:rgba(255,201,60,.6)}
+#res{align-items:flex-end;padding-bottom:calc(env(safe-area-inset-bottom) + 24px);background:rgba(20,14,50,.25)}
+#toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-weight:800;font-size:34px;color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:opacity .25s}
+#hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);text-align:center;font-weight:700;font-size:16px;opacity:.85;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+#dbg{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 4px);font:12px system-ui;opacity:.5;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <div>Score <span id="sc">0</span><small>Best <span id="bt">0</span></small></div>
+  <div class="r"><span id="lv">Level 1</span><small id="li">9 lives</small></div>
+</div>
+
+<div id="toast"></div>
+<div id="hint" hidden>Hold anywhere to spread out</div>
+<div id="dbg"></div>
+
+<div id="pad" hidden>
+  <button id="bl" aria-label="Spin left">&#x27F2;</button>
+  <button id="bs">Spread</button>
+  <button id="br" aria-label="Spin right">&#x27F3;</button>
+</div>
+
+<div class="panel" id="menu">
+  <div class="card">
+    <h1>Feet First</h1>
+    <p>Turn the falling cat so its paws point at the ground before it lands.</p>
+    <div class="seg" role="group" aria-label="Controls">
+      <button data-m="tilt">Tilt</button>
+      <button data-m="steer">Steer</button>
+      <button data-m="touch">Touch</button>
+    </div>
+    <p class="desc" id="desc"></p>
+    <div class="row" id="gainRow"><label for="gain">Sensitivity</label><input type="range" id="gain" min="2" max="7" step="0.5"></div>
+    <div class="row" id="invRow"><label for="inv">Reverse tilt direction</label><input type="checkbox" id="inv"></div>
+    <button class="go" id="play">Drop the cat</button>
+    <p class="muted" id="status">Hold the phone upright. Each drop treats however you're holding it as level.</p>
+  </div>
+</div>
+
+<div class="panel" id="res" hidden>
+  <div class="card">
+    <h2 id="rw">Purrfect!</h2>
+    <p class="big" id="rp">+100</p>
+    <p id="rd"></p>
+    <button class="go" id="again">Drop again</button>
+    <button class="ghost" id="tomenu">Change controls</button>
+  </div>
+</div>
+
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,DPR=1,ppm=40,catY=200;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);ppm=H/16;catY=H*0.36}
+addEventListener('resize',resize);resize();
+
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let mode=store.get('ff-mode','tilt'),gain=store.get('ff-gain',4),invert=store.get('ff-inv',false),best=store.get('ff-best',0);
+const PI=Math.PI,TAU=PI*2,D2R=PI/180;
+const wrap=a=>((a+PI)%TAU+TAU)%TAU-PI;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+/* ---------- sensor ---------- */
+let rawTilt=null,base=0,sensorOK=false,sensorAsked=false;
+function onOri(e){
+  if(e.gamma==null)return;
+  const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  let t;
+  if(a===90)t=e.beta;else if(a===-90||a===270)t=-e.beta;else if(a===180)t=-e.gamma;else t=e.gamma;
+  rawTilt=t;sensorOK=true;
+}
+async function enableSensor(){
+  sensorAsked=true;
+  try{
+    if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+      const r=await DeviceOrientationEvent.requestPermission();
+      if(r!=='granted')return false;
+    }
+    addEventListener('deviceorientation',onOri);
+    return true;
+  }catch(e){return false}
+}
+function tiltRel(){
+  if(rawTilt==null)return 0;
+  let d=rawTilt-base;
+  d=Math.max(-60,Math.min(60,d));
+  return invert?-d:d;
+}
+
+/* ---------- state ---------- */
+const S={state:'menu',score:0,lives:9,level:1,streak:0};
+const input={left:false,right:false,spread:false,ptr:0};
+let cat=mkCat(1),birds=[],feathers=[],lines=[],stars=[],T=0,gustT=0;
+for(let i=0;i<26;i++)lines.push({x:Math.random(),y:Math.random(),l:rnd(20,70)});
+for(let i=0;i<40;i++)stars.push({x:Math.random(),y:Math.random()*0.5,r:rnd(.6,1.6)});
+
+function mkCat(lv){
+  const h=24+lv*5;
+  return{th:0,ct:0,cr:0,chaos:rnd(-PI,PI),wc:(Math.random()<.5?-1:1)*(1+Math.random()*1.2+lv*.28),h,h0:h,v:0,sp:0,lt:0,done:false,ok:true,err:0};
+}
+function newDrop(){
+  base=rawTilt==null?0:rawTilt;
+  cat=mkCat(S.level);
+  birds=[];feathers=[];
+  const nb=S.level<2?0:Math.min(4,Math.floor(S.level/2));
+  for(let i=0;i<nb;i++){const dir=Math.random()<.5?-1:1;birds.push({a:cat.h0*rnd(.2,.8),x:-dir*(W/2+60),dir,spd:0,on:false,hit:false,f:Math.random()*6})}
+  gustT=rnd(1,2);
+  S.state='fall';
+  show('menu',false);show('res',false);
+  $('pad').hidden=mode!=='touch';
+  $('hint').hidden=mode==='touch';
+  toast('Drop!');
+  hud();
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  T+=dt;
+  const c=cat;
+  if(S.state==='menu'){c.th=Math.sin(T*1.4)*.9;c.sp=(Math.sin(T*.9)+1)/2*.6;c.h=c.h0}
+  if(S.state==='fall'){
+    const tilt=tiltRel();
+    const spTarget=(input.spread||input.ptr>0)?1:0;
+    c.sp+=(spTarget-c.sp)*Math.min(1,dt*8);
+    const inert=1-.45*c.sp;
+    c.wc*=Math.exp(-dt*.35);
+    c.chaos+=c.wc*dt*inert;
+    if(mode==='tilt'){
+      const want=tilt*gain*D2R;
+      c.ct+=(want-c.ct)*Math.min(1,dt*12*inert);
+    }else if(mode==='steer'){
+      const d=Math.abs(tilt)<3?0:tilt-Math.sign(tilt)*3;
+      c.cr+=d*gain*2.5*D2R*inert*dt;
+    }
+    c.cr+=((input.right?1:0)-(input.left?1:0))*4.2*inert*dt;
+    c.th=c.chaos+c.ct+c.cr;
+    if(S.level>=3){gustT-=dt;if(gustT<=0){gustT=rnd(1.2,2.4);c.wc+=(Math.random()<.5?-1:1)*rnd(.8,1.6);toast('Gust!')}}
+    const vt=13-7.5*c.sp;
+    c.v+=(vt-c.v)*Math.min(1,dt*1.3);
+    c.h-=c.v*dt;
+    for(const b of birds){
+      b.f+=dt*14;
+      const ahead=c.h-b.a;
+      if(!b.on&&ahead<9&&ahead>0){b.on=true;const t=Math.max(.3,ahead/Math.max(4,c.v));b.spd=(W/2+60)/t*rnd(.85,1.15)}
+      if(b.on)b.x+=b.dir*b.spd*dt;
+      if(!b.hit&&Math.abs(ahead*ppm)<28&&Math.abs(b.x)<48){
+        b.hit=true;c.wc+=(Math.random()<.5?-1:1)*rnd(2.5,4.5);
+        for(let i=0;i<12;i++)feathers.push({x:W/2+b.x,y:catY,vx:rnd(-120,120),vy:rnd(-160,40),r:rnd(0,TAU),life:1});
+        buzz(30);toast('Bonk!');
+      }
+    }
+    if(c.h<=0){c.h=0;land()}
+    const t=tiltRel();
+    $('dbg').textContent=sensorOK?('tilt '+t.toFixed(0)+'°'):'';
+  }
+  if(S.state==='landed'){
+    c.lt+=dt;
+    const tgt=c.ok?0:PI;c.th+=wrap(tgt-c.th)*Math.min(1,dt*(c.ok?10:6));
+    if(c.lt>1.1&&!c.done){c.done=true;showResult()}
+  }
+  const sp=S.state==='fall'?c.v*ppm:0;
+  for(const l of lines){l.y-=sp*dt/H;if(l.y<-.1){l.y=1.1;l.x=Math.random();l.l=rnd(20,70)}}
+  for(const f of feathers){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=120*dt;f.r+=dt*4;f.life-=dt*.8}
+  feathers=feathers.filter(f=>f.life>0);
+}
+
+function land(){
+  const c=cat;
+  const err=Math.abs(wrap(c.th))/D2R;
+  let r;
+  if(err<=10)r=['Purrfect!',100,'#d99a00'];
+  else if(err<=25)r=['Nice landing',60,'#2f9e5e'];
+  else if(err<=45)r=['Wobbly…',25,'#e07a1f'];
+  else r=['Splat!',0,'#e0445c'];
+  c.err=err;c.res=r;c.lt=0;c.ok=r[1]>0;
+  if(c.ok){S.streak++;c.pts=Math.round(r[1]*(1+(S.level-1)*.25))+(S.streak>1?S.streak*10:0);S.score+=c.pts;S.level++}
+  else{S.lives--;S.streak=0;c.pts=0}
+  if(S.score>best){best=S.score;store.set('ff-best',best)}
+  buzz(c.ok?25:[70,40,70]);
+  input.ptr=0;input.spread=false;input.left=input.right=false;
+  S.state='landed';
+  $('pad').hidden=true;$('hint').hidden=true;
+  hud();
+}
+
+function showResult(){
+  const c=cat,r=c.res;
+  $('rw').textContent=r[0];$('rw').style.color=r[2];
+  const off=Math.round(c.err)+'° off feet-down';
+  if(S.lives<=0){
+    $('rw').textContent='Out of lives';$('rw').style.color='#e0445c';
+    $('rp').textContent=S.score;
+    $('rd').textContent='Final score. You reached level '+S.level+'. Best: '+best+'.';
+    $('again').textContent='Play again';
+  }else{
+    $('rp').textContent=c.ok?('+'+c.pts):'−1 life';
+    $('rd').textContent=off+(S.streak>1?' · streak '+S.streak:'')+(c.ok?' · next: level '+S.level:'');
+    $('again').textContent='Drop again';
+  }
+  show('res',true);
+}
+
+/* ---------- drawing ---------- */
+function render(){
+  const c=cat;
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#1f1650');g.addColorStop(.55,'#6a3d9a');g.addColorStop(1,'#ff9d6c');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.8)';
+  for(const s of stars){ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,TAU);ctx.fill()}
+  const groundY=catY+c.h*ppm+30;
+  // far tower (parallax)
+  tower(W*0.80,W*0.2+2,groundY,c.h0*1.3,c.h,.5,'#3b2a74','#ffd27a',1.6);
+  // near tower the cat drops past
+  tower(0,Math.max(70,W*.2),groundY,c.h0+.6,c.h,1,'#2b1f5c','#ffcf6b',2.2);
+  // speed lines
+  if(S.state==='fall'){ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=2;ctx.beginPath();for(const l of lines){const x=l.x*W,y=l.y*H;ctx.moveTo(x,y);ctx.lineTo(x,y+l.l*(c.v/13))}ctx.stroke()}
+  // ground
+  if(groundY<H+10){
+    ctx.fillStyle='#4f9a52';ctx.fillRect(0,groundY,W,14);
+    ctx.fillStyle='#8a7f9e';ctx.fillRect(0,groundY+14,W,H);
+    ctx.fillStyle='rgba(0,0,0,.12)';for(let x=-((T*0)%60);x<W;x+=60)ctx.fillRect(x,groundY+14,3,H);
+    const near=Math.max(0,1-c.h/8);
+    ctx.fillStyle='rgba(0,0,0,'+(.25*near)+')';ctx.beginPath();ctx.ellipse(W/2,groundY+2,40*(.4+near*.6),7,0,0,TAU);ctx.fill();
+  }
+  // birds
+  for(const b of birds){const y=catY+(c.h-b.a)*ppm;if(y>-40&&y<H+40)bird(W/2+b.x,y,b.dir,b.f,b.hit)}
+  // cat
+  let sq=0,face='calm';
+  const err=Math.abs(wrap(c.th))/D2R;
+  if(S.state==='fall'&&c.h<7&&err>45)face='wide';
+  if(S.state==='landed'){
+    const k=Math.min(1,c.lt*6);
+    if(c.ok){sq=Math.max(0,.6-c.lt*1.4)*Math.cos(c.lt*20)*.6+.05;face='happy'}else{sq=.35*k;face='x'}
+  }
+  const cy=S.state==='landed'?(c.ok?groundY-30+sq*18:groundY-16):catY;
+  drawCat(W/2,cy,c.th,c.sp,face,sq);
+  if(S.state==='landed'&&!c.ok){for(let i=0;i<3;i++){const a=T*4+i*TAU/3;starShape(W/2+Math.cos(a)*34,cy-34+Math.sin(a)*8,6)}}
+  // feathers
+  for(const f of feathers){ctx.save();ctx.globalAlpha=Math.max(0,f.life);ctx.translate(f.x,f.y);ctx.rotate(f.r);ctx.fillStyle='#e9e2ff';ctx.beginPath();ctx.ellipse(0,0,7,2.5,0,0,TAU);ctx.fill();ctx.restore()}
+  if(S.state==='fall'||S.state==='landed'){dial(W/2,Math.max(70,catY-120),c.th);altBar(c)}
+}
+
+function tower(x,w,groundY,topA,h,par,col,win,step){
+  const Y=a=>catY+30+(h-a)*ppm*par;
+  const top=Y(topA);
+  ctx.fillStyle=col;ctx.fillRect(x,top,w,H*3);
+  ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(x,top-8,w+(x===0?10:0),10);
+  const cols=Math.max(2,Math.floor(w/26)),ww=w/cols;
+  for(let i=0,a=.8;a<topA;a+=step,i++){
+    const y=Y(a);
+    if(y<-20||y>H||y>groundY)continue;
+    for(let j=0;j<cols;j++){
+      const lit=((i*7+j*13+(par<1?5:0))%5)<2;
+      ctx.fillStyle=lit?win:'rgba(255,255,255,.08)';
+      ctx.fillRect(x+j*ww+ww*.25,y-ppm*.55,ww*.5,ppm*.6);
+    }
+  }
+}
+
+function drawCat(x,y,th,sp,face,sq){
+  const O='#f08a24',D='#b4570f',L='#ffe0b8',K='#2a1d4a';
+  ctx.save();ctx.translate(x,y);ctx.rotate(th);
+  const fl=1+sp*.08;ctx.scale((1+sq*.35)*fl,(1-sq*.45)*fl);
+  ctx.lineCap='round';
+  // tail
+  ctx.strokeStyle=O;ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(-30,-4);
+  ctx.quadraticCurveTo(-56-sp*14,-18+sp*10,-50-sp*22,-44+sp*36);ctx.stroke();
+  // legs
+  for(const lx of[-24,-12,12,24]){
+    const a=-Math.sign(lx)*sp*(Math.abs(lx)>15?1.1:.7);
+    ctx.save();ctx.translate(lx,8);ctx.rotate(a);
+    ctx.strokeStyle=Math.abs(lx)<15?D:O;ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,20);ctx.stroke();
+    ctx.fillStyle=L;ctx.beginPath();ctx.ellipse(0,21,5.5,4,0,0,TAU);ctx.fill();
+    ctx.restore();
+  }
+  // body
+  ctx.fillStyle=O;ctx.beginPath();ctx.ellipse(0,0,34,19,0,0,TAU);ctx.fill();
+  ctx.fillStyle=L;ctx.beginPath();ctx.ellipse(2,9,22,8,0,0,TAU);ctx.fill();
+  ctx.strokeStyle=D;ctx.lineWidth=4;
+  for(const sx of[-16,-4,8]){ctx.beginPath();ctx.moveTo(sx,-18);ctx.quadraticCurveTo(sx+4,-10,sx,-4);ctx.stroke()}
+  // head
+  ctx.save();ctx.translate(33,-12);
+  ctx.fillStyle=O;
+  ctx.beginPath();ctx.moveTo(-12,-6);ctx.lineTo(-9,-24);ctx.lineTo(0,-12);ctx.fill();
+  ctx.beginPath();ctx.moveTo(2,-12);ctx.lineTo(11,-24);ctx.lineTo(13,-5);ctx.fill();
+  ctx.fillStyle='#f7a8b8';
+  ctx.beginPath();ctx.moveTo(-9,-9);ctx.lineTo(-8,-19);ctx.lineTo(-3,-12);ctx.fill();
+  ctx.beginPath();ctx.moveTo(5,-12);ctx.lineTo(10,-19);ctx.lineTo(10,-8);ctx.fill();
+  ctx.fillStyle=O;ctx.beginPath();ctx.arc(0,0,15,0,TAU);ctx.fill();
+  ctx.fillStyle=L;ctx.beginPath();ctx.ellipse(3,6,8,5.5,0,0,TAU);ctx.fill();
+  ctx.fillStyle=K;ctx.strokeStyle=K;ctx.lineWidth=2.2;
+  if(face==='x'){for(const ex of[-5,7]){ctx.beginPath();ctx.moveTo(ex-3,-5);ctx.lineTo(ex+3,1);ctx.moveTo(ex+3,-5);ctx.lineTo(ex-3,1);ctx.stroke()}}
+  else if(face==='happy'){for(const ex of[-5,7]){ctx.beginPath();ctx.arc(ex,-1,3,PI,TAU);ctx.stroke()}}
+  else{const r=face==='wide'?3.6:2.6;for(const ex of[-5,7]){ctx.beginPath();ctx.arc(ex,-2,r,0,TAU);ctx.fill()}}
+  ctx.fillStyle='#e0607e';ctx.beginPath();ctx.moveTo(1,3);ctx.lineTo(5,3);ctx.lineTo(3,5.5);ctx.fill();
+  if(face==='wide'){ctx.beginPath();ctx.ellipse(3,9,2.5,3,0,0,TAU);ctx.fill()}
+  ctx.strokeStyle='rgba(42,29,74,.6)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(10,5);ctx.lineTo(22,3);ctx.moveTo(10,7);ctx.lineTo(22,9);ctx.moveTo(-4,5);ctx.lineTo(-15,3);ctx.moveTo(-4,7);ctx.lineTo(-15,9);ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+function bird(x,y,dir,f,hit){
+  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
+  ctx.fillStyle=hit?'#8a7fb0':'#2b2150';
+  ctx.beginPath();ctx.ellipse(0,0,13,8,0,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(11,-4,6,0,TAU);ctx.fill();
+  ctx.fillStyle='#ffb43c';ctx.beginPath();ctx.moveTo(16,-5);ctx.lineTo(23,-3);ctx.lineTo(16,-1);ctx.fill();
+  const w=Math.sin(f)*14;
+  ctx.strokeStyle=ctx.fillStyle=hit?'#8a7fb0':'#2b2150';ctx.lineWidth=5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-2,-3);ctx.lineTo(-12,-8-w);ctx.stroke();
+  ctx.restore();
+}
+
+function starShape(x,y,r){ctx.fillStyle='#ffd84a';ctx.beginPath();for(let i=0;i<10;i++){const a=i*PI/5-PI/2,rr=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.fill()}
+
+function dial(x,y,th){
+  const err=Math.abs(wrap(th))/D2R;
+  const col=err<=10?'#ffc93c':err<=25?'#5fd38d':err<=45?'#ff9f43':'#ff5d73';
+  ctx.fillStyle='rgba(20,14,50,.45)';ctx.beginPath();ctx.arc(x,y,26,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y+18);ctx.lineTo(x,y+26);ctx.stroke();
+  const dx=-Math.sin(th),dy=Math.cos(th);
+  ctx.strokeStyle=col;ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx*20,y+dy*20);ctx.stroke();
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(x+dx*20,y+dy*20,4.5,0,TAU);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='700 12px "Baloo 2",system-ui';ctx.textAlign='center';ctx.fillText('paws',x,y-31);
+}
+
+function altBar(c){
+  const x=W-16,y0=110,y1=H-130;if(y1-y0<60)return;
+  ctx.fillStyle='rgba(20,14,50,.4)';ctx.fillRect(x-3,y0,6,y1-y0);
+  const f=Math.max(0,c.h/c.h0),y=y1-(y1-y0)*f;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,7,0,TAU);ctx.fill();
+  ctx.font='700 13px "Baloo 2",system-ui';ctx.textAlign='right';ctx.fillText(Math.ceil(c.h)+' m',x-12,y+4);
+}
+
+/* ---------- UI ---------- */
+function show(id,on){$(id).hidden=!on}
+function hud(){$('sc').textContent=S.score;$('bt').textContent=best;$('lv').textContent='Level '+S.level;$('li').textContent=S.lives+(S.lives===1?' life':' lives')}
+let toastTimer=0;
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.style.opacity=0,700)}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+const DESC={tilt:'Tilt the phone left or right. The cat turns about four times as far as the phone.',steer:'How far you tilt sets how fast the cat spins. Hold the phone level to stop the spin.',touch:'Hold the arrow buttons to spin the cat. Hold Spread to slow the fall.'};
+function setMode(m){
+  mode=m;store.set('ff-mode',m);
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('desc').textContent=DESC[m];
+  $('gainRow').style.display=$('invRow').style.display=m==='touch'?'none':'flex';
+}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+$('gain').value=gain;$('gain').addEventListener('input',e=>{gain=+e.target.value;store.set('ff-gain',gain)});
+$('inv').checked=invert;$('inv').addEventListener('change',e=>{invert=e.target.checked;store.set('ff-inv',invert)});
+
+async function start(){
+  if(mode!=='touch'&&!sensorOK){
+    if(!sensorAsked){$('status').textContent='Asking for motion access…';await enableSensor()}
+    await new Promise(r=>setTimeout(r,500));
+    if(!sensorOK){
+      setMode('touch');
+      $('status').textContent='No tilt sensor reached this page, so touch controls are on. On a phone, open the file in Chrome or Safari directly.';
+      return;
+    }
+  }
+  newDrop();
+}
+$('play').addEventListener('click',start);
+$('again').addEventListener('click',()=>{if(S.lives<=0){S.score=0;S.lives=9;S.level=1;S.streak=0}newDrop()});
+$('tomenu').addEventListener('click',()=>{if(S.lives<=0){S.score=0;S.lives=9;S.level=1;S.streak=0}S.state='menu';cat=mkCat(1);show('res',false);show('menu',true);hud()});
+
+function hold(id,key){
+  const b=$(id);
+  const on=e=>{e.preventDefault();input[key]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
+  const off=()=>{input[key]=false;b.classList.remove('on')};
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+}
+hold('bl','left');hold('br','right');hold('bs','spread');
+cv.addEventListener('pointerdown',e=>{if(S.state==='fall'&&mode!=='touch'){input.ptr++;e.preventDefault()}});
+const up=()=>{input.ptr=Math.max(0,input.ptr-1)};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft')input.left=true;
+  else if(e.key==='ArrowRight')input.right=true;
+  else if(e.key===' '){input.spread=true;e.preventDefault()}
+  else if(e.key==='Enter'){if(S.state==='menu')start();else if(S.state==='landed'&&cat.done)$('again').click()}
+});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft')input.left=false;else if(e.key==='ArrowRight')input.right=false;else if(e.key===' ')input.spread=false});
+
+setMode(mode);hud();
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);render();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
