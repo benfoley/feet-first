@@ -12,7 +12,8 @@ The original prototype is kept on the `backup/v0.1-prototype` branch.
 - **Steer**: how far you tilt sets how fast the cat spins. Hold the phone level to stop. This is the best mode for trick spins.
 - **Touch**: hold the arrow buttons to spin, with a Spread button.
 - **Spread**: hold anywhere to slow the fall and glide in the direction the cat is leaning. The cat turns more slowly while spread.
-- Keyboard for desktop testing: left/right arrows to spin, space to spread, Enter to drop.
+- **Ability**: tap the gold button (once per drop) to use your cat's special ability.
+- Keyboard for desktop testing: left/right arrows to spin, space to spread, up arrow or A for the ability, Enter to drop.
 
 ## Scoring
 
@@ -58,18 +59,43 @@ Every 250 points you score, across all runs, unlocks the next reward:
 | --- | --- |
 | 250 | Tuxedo coat |
 | 500 | Backyard scene |
-| 750 | Chonk cat (turns slowly, falls fast, bounces off rough landings) |
+| 750 | Chonk cat |
 | 1000 | Calico coat |
 | 1250 | Beach scene |
-| 1500 | Kitten (quick and twitchy, overshoots in Tilt mode) |
+| 1500 | Kitten |
 | 1750 | Midnight coat |
 | 2000 | Snow night scene |
-| 2250 | Long cat (extra long, turns a bit slower) |
+| 2250 | Long cat |
 | 2500 | Siamese coat |
 | 2750 | Space station scene (low gravity) |
 | 3000 | Golden coat |
+| 3250 | Ninja cat |
 
-After 3000, each further 250 points earns a bonus star. Progress and choices are saved in the browser.
+After 3250, each further 250 points earns a bonus star.
+
+## Cats and abilities
+
+Each cat has one ability per drop.
+
+| Cat | Handling | Ability |
+| --- | --- | --- |
+| Classic | Balanced | **Steady**: stops the tumble dead |
+| Chonk | Turns slowly, falls faster, turns 45–70° Splats into Wobbly | **Ground pound**: drops like a rock, ignores birds and wind, +30 if you land it |
+| Kitten | Quick, overshoots in Tilt mode | **Zoomies**: a free 360° trick spin |
+| Long cat | Extra long, turns a bit slower | **Stretch**: big sideways glide for 2.5 seconds |
+| Ninja cat | Slightly quicker turns | **Focus**: 2 seconds of slow motion at any time |
+
+## Scenes
+
+Unlocked scenes have longer falls, with more birds, and pay more points. The Daily drop always uses standard heights and points, so it stays fair.
+
+| Scene | Fall height | Points |
+| --- | --- | --- |
+| City dusk | ×1 | ×1 |
+| Backyard | ×1.2 | ×1.1 |
+| Beach | ×1.35 | ×1.2 |
+| Snow night | ×1.55 | ×1.35 |
+| Space station | ×1.7, plus low gravity | ×1.5 | Progress and choices are saved in the browser.
 
 ## Tech
 
