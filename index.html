@@ -67,6 +67,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline
 #ab.touch{bottom:calc(env(safe-area-inset-bottom) + 142px)}
 #ab:disabled{background:rgba(255,255,255,.25);color:rgba(255,255,255,.7);box-shadow:none}
 #ab[hidden]{display:none}
+#ab.danger{animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:translateX(-50%) scale(1.12);background:#ff5d73;color:#fff}}
+@media (prefers-reduced-motion:reduce){#ab.danger{animation:none;background:#ff5d73;color:#fff}}
 #toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);font-weight:800;font-size:34px;color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
 #hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);text-align:center;font-weight:700;font-size:15px;opacity:.85;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.3)}
 #dbg{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 2px);font:12px system-ui;opacity:.5;pointer-events:none}
@@ -95,7 +98,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline
 <div class="panel" id="menu">
   <div class="card">
     <h1>Feet First</h1>
-    <p>Turn the falling cat so its paws point at the ground. Spin for tricks, glide onto cushions, dodge the dog.</p>
+    <p>Turn the falling cat so its paws point at the ground. Spin for tricks, glide onto cushions, dodge the dog. Land 3 Purrfects in a row to earn your cat's ability, then save it for a clutch.</p>
     <button class="go" id="play">Drop the cat</button>
     <div class="pair">
       <button class="go alt" id="daily">Daily drop</button>
@@ -179,11 +182,11 @@ const BGS={
   space:{hm:1.7,pm:1.5,n:'Space station',sky:['#04020d','#120a2e','#2b1552'],stars:90,planet:1,near:'#4a5068',far:'#363b52',win:'#7fe7ff',gt:'#9aa0b8',g:'#5b6078',lowg:1}
 };
 const CATS={
-  classic:{n:'Classic',ab:'Steady',ad:'Stops the tumble dead',turn:1,damp:1,vt:0,sc:1,Lb:1},
-  chonk:{n:'Chonk',ab:'Ground pound',ad:'Drops like a rock, ignores birds and wind, +30 if you stick it',turn:.7,damp:1,vt:2,sc:1.18,Lb:1.05,bounce:1},
-  kitten:{n:'Kitten',ab:'Zoomies',ad:'A free 360\u00B0 trick spin',turn:1.45,damp:.38,vt:-1,sc:.8,Lb:.9},
-  long:{n:'Long cat',ab:'Stretch',ad:'Big glide sideways for 2.5 seconds',turn:.85,damp:1,vt:0,sc:.95,Lb:1.7},
-  ninja:{n:'Ninja cat',ab:'Focus',ad:'2 seconds of slow motion, any time',turn:1.15,damp:1,vt:0,sc:.95,Lb:1,band:1}
+  classic:{n:'Classic',ab:'Steady',ad:'Stops the tumble and turns the cat most of the way to feet-down',turn:1,damp:1,vt:0,sc:1,Lb:1},
+  chonk:{n:'Chonk',ab:'Ground pound',ad:'Drops fast, ignores birds and wind, bounces out of a Splat',turn:.7,damp:1,vt:2,sc:1.18,Lb:1.05,bounce:1},
+  kitten:{n:'Kitten',ab:'Zoomies',ad:'A 360\u00B0 trick spin that ends feet-down',turn:1.45,damp:.38,vt:-1,sc:.8,Lb:.9},
+  long:{n:'Long cat',ab:'Stretch',ad:'Floats slowly and glides sideways for 2.5 s',turn:.85,damp:1,vt:0,sc:.95,Lb:1.7},
+  ninja:{n:'Ninja cat',ab:'Focus',ad:'2.5 s of slow motion',turn:1.15,damp:1,vt:0,sc:.95,Lb:1,band:1}
 };
 const PASS=[[250,'skin','tux'],[500,'bg','yard'],[750,'cat','chonk'],[1000,'skin','calico'],[1250,'bg','beach'],[1500,'cat','kitten'],[1750,'skin','black'],[2000,'bg','snow'],[2250,'cat','long'],[2500,'skin','siamese'],[2750,'bg','space'],[3000,'skin','gold'],[3250,'cat','ninja']];
 const DEFAULT={skin:'ginger',bg:'city',cat:'classic'};
@@ -238,7 +241,7 @@ async function enableSensor(){
 function tiltRel(){if(rawTilt==null)return 0;let d=Math.max(-60,Math.min(60,rawTilt-base));return invert?-d:d}
 
 /* ---------- state ---------- */
-const S={state:'menu',mode:'classic',score:0,lives:9,level:1,streak:0,shake:0,ts:1,daily:null};
+const S={charges:0,purr:0,state:'menu',mode:'classic',score:0,lives:9,level:1,streak:0,shake:0,ts:1,daily:null};
 const input={left:false,right:false,spread:false,ptr:0};
 let cat=mkCat(1),birds=[],parts=[],props=[],lines=[],stars=[],flakes=[],time=0,gustT=0,wind=0;
 for(let i=0;i<26;i++)lines.push({x:Math.random(),y:Math.random(),l:20+Math.random()*50});
@@ -248,7 +251,7 @@ for(let i=0;i<60;i++)flakes.push({x:Math.random(),y:Math.random(),r:1+Math.rando
 function mkCat(lv,hm){
   const h=Math.min(60,24+lv*5)*(hm||1),ch=rnd(-PI,PI);
   return{tf:ch,tb:ch,chaos:ch,wc:(rng()<.5?-1:1)*(1+rng()*1.2+lv*.28),ct:0,cv:0,cr:0,h,h0:h,v:0,sp:0,x:0,vx:0,lt:0,done:false,ok:true,
-    pr:0,spins:0,lateErr:null,yowled:false,snapCD:0,prop:null,abUsed:false,heavy:0,zoomT:0,zoomDir:1,stretchT:0,focusT:0};
+    pr:0,spins:0,lateErr:null,yowled:false,snapCD:0,prop:null,abUsed:false,heavy:0,zoomT:0,zoomRate:0,rT:0,rRate:0,pound:0,stretchT:0,focusT:0};
 }
 function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;let t=(h>>>0)+0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -278,7 +281,7 @@ function newDrop(){
   S.state='fall';
   show('menu',false);show('res',false);show('pass',false);
   $('pad').hidden=mode!=='touch';$('hint').hidden=mode==='touch';
-  const ab=$('ab');ab.hidden=false;ab.disabled=false;ab.textContent=CATS[eq.cat].ab;ab.classList.toggle('touch',mode==='touch');
+  const ab=$('ab');ab.hidden=false;ab.classList.toggle('touch',mode==='touch');abLabel();
   audioInit();sfx('drop');toast('Drop!');hud();
 }
 
@@ -286,15 +289,21 @@ function propAt(x){return props.find(p=>Math.abs(x-p.x)<p.w/2)||null}
 function puff(x,y,n,col){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-120,120),vy:rnd(-160,20),r:rnd(0,TAU),life:1,col,k:'puff'})}
 
 
+function abLabel(){
+  const ab=$('ab'),n=CATS[eq.cat].ab,c=cat;
+  if(S.charges>0){ab.textContent=n+' \u00D7'+S.charges;ab.disabled=!!c.abUsed}
+  else{const left=3-S.purr;ab.textContent=n+' \u00B7 '+left+' Purrfect'+(left===1?'':'s')+' to go';ab.disabled=true}
+  if(c.abUsed)ab.disabled=true;
+}
 function useAbility(){
-  const c=cat;if(S.state!=='fall'||c.abUsed)return;
-  c.abUsed=true;$('ab').disabled=true;
+  const c=cat;if(S.state!=='fall'||c.abUsed||S.charges<=0)return;
+  c.abUsed=true;S.charges--;abLabel();$('ab').classList.remove('danger');
   const k=eq.cat,cx=W/2+c.x*ppm;
-  if(k==='classic'){c.wc=0;c.cv=0;sfx('snap');puff(cx,catY,8,'#fff')}
-  else if(k==='chonk'){c.heavy=1;sfx('bonk')}
-  else if(k==='kitten'){c.zoomT=.5;c.zoomDir=c.wc>=0?1:-1;sfx('spin')}
+  if(k==='classic'){c.wc=0;c.cv=0;c.rT=.4;c.rRate=-wrap(c.tf)*.75/.4;sfx('snap');puff(cx,catY,8,'#fff')}
+  else if(k==='chonk'){c.heavy=1;c.pound=1;sfx('bonk')}
+  else if(k==='kitten'){const dir=c.wc>=0?1:-1;c.wc*=.2;c.zoomT=.5;c.zoomRate=(-wrap(c.tf)+dir*TAU)/.5;sfx('spin')}
   else if(k==='long'){c.stretchT=2.5;sfx('mrrp')}
-  else if(k==='ninja'){c.focusT=2;sfx('snap')}
+  else if(k==='ninja'){c.focusT=2.5;sfx('snap')}
   toast(CATS[k].ab+'!');buzz(15);
 }
 
@@ -326,7 +335,8 @@ function update(rdt){
       c.cr+=dz*gain*2.5*D2R*inert*K.turn*dt;
     }
     c.cr+=((input.right?1:0)-(input.left?1:0))*4.2*inert*K.turn*dt;
-    if(c.zoomT>0){c.cr+=c.zoomDir*TAU/.5*dt;c.zoomT-=dt}
+    if(c.zoomT>0){const st=Math.min(dt,c.zoomT);c.cr+=c.zoomRate*st;c.zoomT-=st}
+    if(c.rT>0){const st=Math.min(dt,c.rT);c.chaos+=c.rRate*st;c.rT-=st}
     c.pr+=(c.ct+c.cr)-before;
     const sp=Math.floor(Math.abs(c.pr)/TAU);
     if(sp>c.spins){c.spins=sp;toast((sp*360)+'!');sfx('spin')}
@@ -334,7 +344,7 @@ function update(rdt){
     c.tb=c.tf;
     if(S.level>=3&&!c.heavy){gustT-=dt;if(gustT<=0){gustT=rnd(1.2,2.4);c.wc+=(Math.random()<.5?-1:1)*rnd(.8,1.6);c.vx+=rnd(-1.5,1.5);toast('Gust!')}}
     // fall
-    const vt=(13+K.vt+(c.heavy?9:0)-7.5*c.sp*(c.heavy?0:1))*(bg.lowg?.6:1);
+    const vt=(13+K.vt+(c.heavy?9:0)-7.5*c.sp*(c.heavy?0:1))*(bg.lowg?.6:1)*(c.stretchT>0?.4:1);
     c.v+=(vt-c.v)*Math.min(1,dt*1.3*(bg.lowg?.6:1));
     c.h-=c.v*dt;
     // glide
@@ -358,6 +368,7 @@ function update(rdt){
     const err=(Math.abs(wrap(c.tf))+Math.abs(wrap(c.tb)))/2/D2R;
     if(c.lateErr==null&&c.h-floor<1.2)c.lateErr=err;
     if(!c.yowled&&c.h-floor<6&&err>70){c.yowled=true;sfx('yowl')}
+    $('ab').classList.toggle('danger',S.charges>0&&!c.abUsed&&c.h-floor<7&&err>45);
     if(c.h<=floor){c.h=floor;land(propAt(c.x))}
     $('dbg').textContent=sensorOK?('tilt '+tiltRel().toFixed(0)+'\u00B0'):'';
   }
@@ -381,13 +392,13 @@ function land(prop){
   const c=cat,K=CATS[eq.cat];
   const ef=Math.abs(wrap(c.tf))/D2R,eb=Math.abs(wrap(c.tb))/D2R,err=(ef+eb)/2;
   let g=err<=10?0:err<=25?1:err<=45?2:3,bounced=false;
-  if(g===3&&K.bounce&&err<=70){g=2;bounced=true}
+  if(g===3&&((K.bounce&&err<=70)||c.pound)){g=2;bounced=true}
   const G=[['Purrfect!',100,'#d99a00'],['Nice landing',60,'#2f9e5e'],['Wobbly\u2026',25,'#e07a1f'],[pick(SPLATS),0,'#e0445c']];
   let title=G[g][0],color=G[g][2],ok=g<3,lose=!ok,feet=ok,snd=g===0?'win':ok?'mrrp':'thud';
   const mult=1+(S.level-1)*.25;
   let pts=Math.round(G[g][1]*mult);
   const notes=[Math.round(err)+'\u00B0 off feet-down'];
-  if(bounced)notes.push('Chonk bounce saved you');
+  if(bounced)notes.push(c.pound?'Ground pound bounce saved you':'Chonk bounce saved you');
   if(prop){
     prop.wob=1;
     switch(prop.t){
@@ -401,12 +412,17 @@ function land(prop){
   if(ok&&pts>0){
     if(c.spins>0){const b=50*c.spins;pts+=b;notes.push('Trick: '+(c.spins*360)+'\u00B0 spin +'+b)}
     if(c.lateErr!=null&&c.lateErr>45&&err<=25){pts+=40;notes.push('Clutch save +40')}
-    if(c.heavy){pts+=30;notes.push('Ground pound +30')}
   }
   const pm=S.mode==='daily'?1:BGS[eq.bg].pm;
   if(pm>1&&pts>0){pts=Math.round(pts*pm);notes.push(BGS[eq.bg].n+' points \u00D7'+pm)}
   if(feet&&!lose){S.streak++;if(S.streak>1&&pts>0){pts+=S.streak*10;notes.push('Streak '+S.streak+' +'+S.streak*10)}}else S.streak=0;
   S.score+=pts;
+  c.earned=false;
+  if(g===0&&!lose){
+    S.purr++;
+    if(S.purr>=3){S.purr=0;if(S.charges<3){S.charges++;c.earned=true}else notes.push('3 Purrfects in a row (ability bank full)')}
+    else notes.push('Purrfect streak '+S.purr+' of 3 toward an ability');
+  }else S.purr=0;
   if(S.mode==='classic'){if(lose)S.lives--;if(ok)S.level++}
   if(S.mode==='daily')S.daily.res.push({title,pts});
   c.err=err;c.title=title;c.color=color;c.pts=pts;c.notes=notes;c.lt=0;c.ok=!lose;c.lose=lose;c.prop=prop;c.inBin=!!(prop&&prop.t==='bin');
@@ -415,7 +431,8 @@ function land(prop){
   if(S.mode==='classic'&&S.score>best){best=S.score;store.set('ff-best',best)}
   S.shake=lose?14:5;
   sfx(snd);buzz(lose?[70,40,70]:25);
-  if(c.unlocks.length)setTimeout(()=>sfx('chime'),500);
+  if(c.unlocks.length||c.earned)setTimeout(()=>sfx('chime'),500);
+  if(g===0&&!lose)toast('Purrfect!');else if(c.earned)toast('Ability earned!');
   input.ptr=0;input.spread=false;input.left=input.right=false;
   S.state='landed';$('pad').hidden=true;$('hint').hidden=true;$('ab').hidden=true;
   hud();
@@ -429,6 +446,7 @@ function showResult(){
   $('rn').innerHTML='';
   for(const n of c.notes){const li=document.createElement('li');li.textContent=n;$('rn').appendChild(li)}
   $('ru').innerHTML='';
+  if(c.earned){const d=document.createElement('div');d.className='unlock';d.textContent='3 Purrfects in a row! You earned a '+CATS[eq.cat].ab+'. You have '+S.charges+' saved for when you need a clutch.';$('ru').appendChild(d)}
   for(const u of c.unlocks){const d=document.createElement('div');d.className='unlock';d.textContent='Unlocked: '+nameOf(u[1],u[2])+' '+KIND[u[1]]+'. Equip it in Cat Pass.';$('ru').appendChild(d)}
   $('copy').hidden=true;$('again').textContent='Drop again';
   if(S.mode==='classic'&&S.lives<=0){
@@ -711,7 +729,7 @@ async function ready(){
   }
   $('status').textContent='';return true;
 }
-function resetRun(m){S.mode=m;S.score=0;S.lives=9;S.level=1;S.streak=0;S.daily=m==='daily'?{date:today(),rng:seeded('feetfirst-'+today()),i:0,res:[]}:null}
+function resetRun(m){S.charges=0;S.purr=0;S.mode=m;S.score=0;S.lives=9;S.level=1;S.streak=0;S.daily=m==='daily'?{date:today(),rng:seeded('feetfirst-'+today()),i:0,res:[]}:null}
 $('play').addEventListener('click',async()=>{if(await ready()){resetRun('classic');newDrop()}});
 $('daily').addEventListener('click',async()=>{if(await ready()){resetRun('daily');newDrop()}});
 $('openPass').addEventListener('click',()=>{audioInit();renderPass();show('menu',false);show('pass',true)});

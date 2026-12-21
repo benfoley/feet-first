@@ -12,7 +12,7 @@ The original prototype is kept on the `backup/v0.1-prototype` branch.
 - **Steer**: how far you tilt sets how fast the cat spins. Hold the phone level to stop. This is the best mode for trick spins.
 - **Touch**: hold the arrow buttons to spin, with a Spread button.
 - **Spread**: hold anywhere to slow the fall and glide in the direction the cat is leaning. The cat turns more slowly while spread.
-- **Ability**: tap the gold button (once per drop) to use your cat's special ability.
+- **Ability**: land 3 Purrfects in a row to earn a charge of your cat's ability (you can bank up to 3). Tap the gold button to use one, at most once per drop. It pulses red when you're about to Splat, so you can save it for a clutch.
 - Keyboard for desktop testing: left/right arrows to spin, space to spread, up arrow or A for the ability, Enter to drop.
 
 ## Scoring
@@ -75,15 +75,15 @@ After 3250, each further 250 points earns a bonus star.
 
 ## Cats and abilities
 
-Each cat has one ability per drop.
+Abilities are earned from Purrfect streaks (3 in a row = 1 charge, up to 3 banked, reset each run). Every ability can rescue a bad drop.
 
 | Cat | Handling | Ability |
 | --- | --- | --- |
-| Classic | Balanced | **Steady**: stops the tumble dead |
-| Chonk | Turns slowly, falls faster, turns 45–70° Splats into Wobbly | **Ground pound**: drops like a rock, ignores birds and wind, +30 if you land it |
-| Kitten | Quick, overshoots in Tilt mode | **Zoomies**: a free 360° trick spin |
-| Long cat | Extra long, turns a bit slower | **Stretch**: big sideways glide for 2.5 seconds |
-| Ninja cat | Slightly quicker turns | **Focus**: 2 seconds of slow motion at any time |
+| Classic | Balanced | **Steady**: stops the tumble and turns the cat most of the way to feet-down |
+| Chonk | Turns slowly, falls faster, turns 45–70° Splats into Wobbly | **Ground pound**: drops fast, ignores birds and wind, and bounces out of any Splat |
+| Kitten | Quick, overshoots in Tilt mode | **Zoomies**: a 360° trick spin that ends feet-down |
+| Long cat | Extra long, turns a bit slower | **Stretch**: floats slowly and glides sideways for 2.5 seconds |
+| Ninja cat | Slightly quicker turns | **Focus**: 2.5 seconds of slow motion |
 
 ## Scenes
 
