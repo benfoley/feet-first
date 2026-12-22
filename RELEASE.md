@@ -71,6 +71,8 @@ npx cap add android    # creates app/android (needs Android Studio to build)
 npm run ios            # copies the game, syncs, and opens the project in Xcode
 ```
 
+The iOS project's `Info.plist` already has Google's **test** AdMob app ID (`ca-app-pub-3940256099942544~1458002511`), a tracking-permission message and an SKAdNetwork entry, and `config.js` has Google's test rewarded ad units. Before release, replace the app ID in `app/ios/App/App/Info.plist` (`GADApplicationIdentifier`) and the ad units in `config.js` with your own from AdMob.
+
 In Xcode, choose your Apple developer team under **Signing & Capabilities**, plug in your iPhone, and press Run to try it on your own phone.
 
 Each time the game changes, run `npm run sync` (or `npm run ios`) again from `app/`.
