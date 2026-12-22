@@ -113,7 +113,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline
       <button class="go alt" id="daily">Daily drop</button>
       <button class="go alt" id="openPass">Cat Pass</button>
     </div>
-    <div class="passbtn"><span id="passLbl">Tier 0</span><span id="passNum">0 / 250</span></div>
+    <div class="passbtn"><span id="passLbl">Tier 0</span><span id="passNum">0 / 500</span></div>
     <div class="bar"><i id="passBar" style="width:0"></i></div>
     <details>
       <summary>Controls and sound</summary>
@@ -237,7 +237,9 @@ const CATS={
   long:{n:'Long cat',ab:'Stretch',ad:'Floats slowly and glides sideways for 2.5 s',turn:.85,damp:1,vt:0,sc:.95,Lb:1.7},
   ninja:{n:'Ninja cat',ab:'Focus',ad:'2.5 s of slow motion',turn:1.15,damp:1,vt:0,sc:.95,Lb:1,band:1}
 };
-const PASS=[[250,'skin','tux'],[500,'bg','yard'],[750,'cat','chonk'],[1000,'skin','calico'],[1250,'bg','beach'],[1500,'cat','kitten'],[1750,'skin','black'],[2000,'bg','snow'],[2250,'cat','long'],[2500,'skin','siamese'],[2750,'bg','space'],[3000,'skin','gold'],[3250,'cat','ninja']];
+// Each tier costs 250 more than the one before: 500, 750, 1000 … so the pass takes longer as you go.
+const PASS=[[500,'skin','tux'],[1250,'bg','yard'],[2250,'cat','chonk'],[3500,'skin','calico'],[5000,'bg','beach'],[6750,'cat','kitten'],[8750,'skin','black'],[11000,'bg','snow'],[13500,'cat','long'],[16250,'skin','siamese'],[19250,'bg','space'],[22500,'skin','gold'],[26000,'cat','ninja']];
+const STAR=3500;
 const DEFAULT={skin:'ginger',bg:'city',cat:'classic'};
 const KIND={skin:'coat',bg:'scene',cat:'cat'};
 const PROPS={cushion:{w:1.5,h:.3},puddle:{w:1.8,h:0},dog:{w:1.3,h:.6},bin:{w:.8,h:1},pot:{w:.6,h:.5}};
@@ -713,11 +715,11 @@ function altBar(c){
 /* ---------- Cat Pass ---------- */
 function tierInfo(){
   const done=PASS.filter(t=>t[0]<=xp).length;
-  if(done>=PASS.length){const last=PASS[PASS.length-1][0],extra=xp-last,stars=Math.floor(extra/250);return{done,label:'All unlocked \u00B7 '+stars+' bonus star'+(stars===1?'':'s'),num:(extra%250)+' / 250',frac:(extra%250)/250}}
+  if(done>=PASS.length){const last=PASS[PASS.length-1][0],extra=xp-last,stars=Math.floor(extra/STAR);return{done,label:'All unlocked \u00B7 '+stars+' bonus star'+(stars===1?'':'s'),num:(extra%STAR)+' / '+STAR,frac:(extra%STAR)/STAR}}
   const next=PASS[done][0],prev=done?PASS[done-1][0]:0;
   return{done,label:'Tier '+done+' of '+PASS.length+' \u00B7 next: '+nameOf(PASS[done][1],PASS[done][2]),num:xp+' / '+next,frac:(xp-prev)/(next-prev)};
 }
-function passHud(){const t=tierInfo();$('passLbl').textContent=t.label;$('passNum').textContent=t.num;$('passBar').style.width=(t.frac*100)+'%';$('passBar2').style.width=(t.frac*100)+'%';$('passInfo').textContent='Every 250 points you score unlocks something new. '+t.label+' ('+t.num+').'}
+function passHud(){const t=tierInfo();$('passLbl').textContent=t.label;$('passNum').textContent=t.num;$('passBar').style.width=(t.frac*100)+'%';$('passBar2').style.width=(t.frac*100)+'%';$('passInfo').textContent='Every tier unlocks something new, and each one takes a bit longer than the last. '+t.label+' ('+t.num+').'}
 function thumb(k,v){
   const c=document.createElement('canvas');c.width=128;c.height=96;const x=c.getContext('2d');
   if(k==='bg'){const b=BGS[v],g=x.createLinearGradient(0,0,0,96);g.addColorStop(0,b.sky[0]);g.addColorStop(.6,b.sky[1]);g.addColorStop(1,b.sky[2]);x.fillStyle=g;x.fillRect(0,0,128,96);x.fillStyle=b.near;x.fillRect(0,20,30,76);x.fillStyle=b.far;x.fillRect(100,40,28,56);x.fillStyle=b.gt;x.fillRect(0,78,128,5);x.fillStyle=b.g;x.fillRect(0,83,128,13);x.fillStyle=b.win;x.fillRect(8,32,8,8);x.fillRect(106,52,8,8);return c}

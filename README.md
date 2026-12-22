@@ -53,25 +53,25 @@ Everyone gets the same five drops each day, generated from the date. You can cop
 
 ## Cat Pass
 
-Every 250 points you score, across all runs, unlocks the next reward:
+Points you score in any mode build up toward the Cat Pass. Each tier costs 250 more points than the one before, so later unlocks take longer:
 
-| Points | Unlock |
+| Total points | Unlock |
 | --- | --- |
-| 250 | Tuxedo coat |
-| 500 | Backyard scene |
-| 750 | Chonk cat |
-| 1000 | Calico coat |
-| 1250 | Beach scene |
-| 1500 | Kitten |
-| 1750 | Midnight coat |
-| 2000 | Snow night scene |
-| 2250 | Long cat |
-| 2500 | Siamese coat |
-| 2750 | Space station scene (low gravity) |
-| 3000 | Golden coat |
-| 3250 | Ninja cat |
+| 500 | Tuxedo coat |
+| 1,250 | Backyard scene |
+| 2,250 | Chonk cat |
+| 3,500 | Calico coat |
+| 5,000 | Beach scene |
+| 6,750 | Kitten |
+| 8,750 | Midnight coat |
+| 11,000 | Snow night scene |
+| 13,500 | Long cat |
+| 16,250 | Siamese coat |
+| 19,250 | Space station scene (low gravity) |
+| 22,500 | Golden coat |
+| 26,000 | Ninja cat |
 
-After 3250, each further 250 points earns a bonus star.
+After 26,000, each further 3,500 points earns a bonus star. Progress and choices are saved in the browser, or in your account if you sign in.
 
 ## Cats and abilities
 
