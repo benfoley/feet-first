@@ -14,6 +14,7 @@
    LAYOUT: game fills screen; HUD top; cards centred or docked low; touch pad at bottom */
 :root{--ink:#2a1d4a;--card:#fff7ec;--accent:#e8681c;--gold:#ffc93c}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#241a52;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{font-family:'Baloo 2',system-ui,sans-serif;color:#fff}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -43,6 +44,12 @@ summary{font-weight:700;min-height:40px;display:flex;align-items:center;cursor:p
 .go.alt{background:#5b3fb0;box-shadow:0 5px 0 #3a2777;font-size:19px;min-height:50px;margin-top:10px}
 .go.alt:active{box-shadow:0 2px 0 #3a2777}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acct{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:#f1e3cf;color:var(--ink);font:700 14px 'Baloo 2',system-ui;min-height:36px;padding:0 14px;margin:0 0 10px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+form label{display:block;text-align:left;font-weight:700;font-size:15px;margin-top:10px}
+form input{display:block;width:100%;margin-top:4px;min-height:46px;border:2px solid #ead9bf;border-radius:12px;padding:0 12px;font:500 16px system-ui;color:var(--ink);background:#fff}
+form input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.or{margin:12px 0 0;font-size:14px;opacity:.6}
+.danger{color:#c0283f}
 .ghost{display:block;width:100%;margin-top:8px;border:0;background:transparent;color:var(--ink);font:700 16px 'Baloo 2',system-ui;min-height:44px;cursor:pointer;opacity:.75}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .big{font-size:56px;font-weight:800;line-height:1;margin-top:2px}
@@ -77,6 +84,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline
 </style>
 </head>
 <body>
+<script src="config.js"></script>
 <canvas id="c"></canvas>
 
 <div class="hud">
@@ -97,6 +105,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline
 
 <div class="panel" id="menu">
   <div class="card">
+    <button class="acct" id="acctBtn">Guest</button>
     <h1>Feet First</h1>
     <p>Turn the falling cat so its paws point at the ground. Spin for tricks, glide onto cushions, dodge the dog. Land 3 Purrfects in a row to earn your cat's ability, then save it for a clutch.</p>
     <button class="go" id="play">Drop the cat</button>
@@ -135,6 +144,44 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline
   </div>
 </div>
 
+<div class="panel" id="acct" hidden>
+  <div class="card">
+    <h2>Your account</h2>
+    <div id="acOff" hidden><p>Accounts aren’t switched on for this copy of the game. You can still play as a guest, and your progress saves on this device.</p></div>
+    <div id="acOut" hidden>
+      <p>Sign in to keep your Cat Pass, coats and best scores on any device. Your guest progress comes with you.</p>
+      <button class="go alt" id="gBtn">Continue with Google</button>
+      <p class="or">or use email</p>
+      <form id="emForm" novalidate>
+        <label for="em">Email<input type="email" id="em" autocomplete="email" required></label>
+        <label for="pw">Password<input type="password" id="pw" autocomplete="current-password" minlength="6" required></label>
+        <div class="pair"><button class="go" id="siBtn" type="submit">Sign in</button><button class="go alt" id="suBtn" type="button">Create account</button></div>
+        <button class="ghost" type="button" id="fpBtn">Forgot password?</button>
+      </form>
+    </div>
+    <div id="acIn" hidden>
+      <p id="acWho"></p>
+      <p class="muted" id="acSync"></p>
+      <button class="go alt" id="soBtn">Sign out</button>
+      <button class="ghost danger" id="delBtn">Delete account</button>
+      <div id="delConfirm" hidden>
+        <p>This deletes your account and the progress saved to it. Progress on this device stays. This can’t be undone.</p>
+        <div class="pair"><button class="go" id="delYes" style="background:#e0445c;box-shadow:0 5px 0 #9c2335">Delete</button><button class="go alt" id="delNo">Keep it</button></div>
+      </div>
+    </div>
+    <p class="muted" id="acMsg" role="status"></p>
+    <button class="ghost" id="acClose">Back</button>
+  </div>
+</div>
+
+<div class="panel" id="adOv" hidden>
+  <div class="card">
+    <h2>Test ad</h2>
+    <p>In the app version a short video ad plays here. This is a stand-in so you can try the reward.</p>
+    <p class="big" id="adCount">3</p>
+  </div>
+</div>
+
 <div class="panel" id="res" hidden>
   <div class="card">
     <h2 id="rw">Purrfect!</h2>
@@ -142,6 +189,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline
     <ul class="notes" id="rn"></ul>
     <div id="ru"></div>
     <button class="go" id="again">Drop again</button>
+    <button class="go alt" id="adLife" hidden>Watch an ad: +1 life, keep going</button>
+    <button class="go alt" id="adCharge" hidden>Watch an ad: +1 ability charge</button>
     <button class="go alt" id="copy" hidden>Copy result</button>
     <button class="ghost" id="tomenu">Menu</button>
   </div>
@@ -426,7 +475,7 @@ function land(prop){
   if(S.mode==='classic'){if(lose)S.lives--;if(ok)S.level++}
   if(S.mode==='daily')S.daily.res.push({title,pts});
   c.err=err;c.title=title;c.color=color;c.pts=pts;c.notes=notes;c.lt=0;c.ok=!lose;c.lose=lose;c.prop=prop;c.inBin=!!(prop&&prop.t==='bin');
-  const before=xp;xp+=pts;store.set('ff-xp',xp);
+  const before=xp;xp+=pts;store.set('ff-xp',xp);setTimeout(()=>FFSave.changed(),0);
   c.unlocks=PASS.filter(t=>t[0]>before&&t[0]<=xp);
   if(S.mode==='classic'&&S.score>best){best=S.score;store.set('ff-best',best)}
   S.shake=lose?14:5;
@@ -449,6 +498,8 @@ function showResult(){
   if(c.earned){const d=document.createElement('div');d.className='unlock';d.textContent='3 Purrfects in a row! You earned a '+CATS[eq.cat].ab+'. You have '+S.charges+' saved for when you need a clutch.';$('ru').appendChild(d)}
   for(const u of c.unlocks){const d=document.createElement('div');d.className='unlock';d.textContent='Unlocked: '+nameOf(u[1],u[2])+' '+KIND[u[1]]+'. Equip it in Cat Pass.';$('ru').appendChild(d)}
   $('copy').hidden=true;$('again').textContent='Drop again';
+  $('adLife').hidden=!(S.mode==='classic'&&S.lives<=0&&!S.adLifeUsed);
+  $('adCharge').hidden=!(S.mode==='classic'&&S.lives>0&&S.charges===0&&!S.adChargeUsed);
   if(S.mode==='classic'&&S.lives<=0){
     $('rw').textContent='Out of lives';$('rw').style.color='#e0445c';
     $('rp').textContent=S.score;
@@ -688,7 +739,7 @@ function renderPass(){
       b.appendChild(c);
       const nm=document.createElement('span');nm.textContent=list[v].n;b.appendChild(nm);
       const sm=document.createElement('small');sm.textContent=un?(k==='cat'?CATS[v].ab+': '+CATS[v].ad:k==='bg'?(BGS[v].hm>1?'Falls \u00D7'+BGS[v].hm+' \u00B7 points \u00D7'+BGS[v].pm:'Standard drop'):(eq[k]===v?'Equipped':'Tap to equip')):'Unlocks at '+unlockAt(k,v);b.appendChild(sm);
-      b.addEventListener('click',()=>{if(!isUnlocked(k,v))return;eq[k]=v;store.set('ff-eq',eq);renderPass()});
+      b.addEventListener('click',()=>{if(!isUnlocked(k,v))return;eq[k]=v;store.set('ff-eq',eq);FFSave.changed();renderPass()});
       el.appendChild(b);
     }
   }
@@ -729,7 +780,7 @@ async function ready(){
   }
   $('status').textContent='';return true;
 }
-function resetRun(m){S.charges=0;S.purr=0;S.mode=m;S.score=0;S.lives=9;S.level=1;S.streak=0;S.daily=m==='daily'?{date:today(),rng:seeded('feetfirst-'+today()),i:0,res:[]}:null}
+function resetRun(m){S.adLifeUsed=false;S.adChargeUsed=false;S.charges=0;S.purr=0;S.mode=m;S.score=0;S.lives=9;S.level=1;S.streak=0;S.daily=m==='daily'?{date:today(),rng:seeded('feetfirst-'+today()),i:0,res:[]}:null}
 $('play').addEventListener('click',async()=>{if(await ready()){resetRun('classic');newDrop()}});
 $('daily').addEventListener('click',async()=>{if(await ready()){resetRun('daily');newDrop()}});
 $('openPass').addEventListener('click',()=>{audioInit();renderPass();show('menu',false);show('pass',true)});
@@ -771,7 +822,137 @@ setMode(mode);hud();passHud();
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);render();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+/* ---------- rewarded ads ---------- */
+const CFG=window.FF_CONFIG||{};
+function testAd(){
+  return new Promise(res=>{
+    let n=3;$('adCount').textContent=n;show('adOv',true);
+    const t=setInterval(()=>{n--;$('adCount').textContent=n;if(n<=0){clearInterval(t);show('adOv',false);res(true)}},1000);
+  });
+}
+const FFAds={
+  inited:false,
+  async showRewarded(){
+    try{
+      // Phone app (Capacitor + @capacitor-community/admob): real AdMob rewarded video.
+      const cap=window.Capacitor,AdMob=cap&&cap.Plugins&&cap.Plugins.AdMob;
+      if(AdMob&&CFG.admob){
+        const id=(cap.getPlatform&&cap.getPlatform()==='ios')?CFG.admob.rewardedIos:CFG.admob.rewardedAndroid;
+        if(id){
+          if(!FFAds.inited){await AdMob.initialize({});FFAds.inited=true}
+          await AdMob.prepareRewardVideoAd({adId:id,isTesting:CFG.adsTestMode!==false});
+          const r=await AdMob.showRewardVideoAd();
+          return !!r;
+        }
+      }
+      // Web game portal (CrazyGames SDK v3, if the portal loads it).
+      const cg=window.CrazyGames&&window.CrazyGames.SDK;
+      if(cg&&cg.ad&&cg.ad.requestAd){
+        if(!FFAds.cgInit&&cg.init){await cg.init();FFAds.cgInit=true}
+        return await new Promise(res=>cg.ad.requestAd('rewarded',{adFinished:()=>res(true),adError:()=>res(false)}));
+      }
+    }catch(e){return false}
+    return testAd();
+  }
+};
+$('adLife').addEventListener('click',async()=>{
+  $('adLife').disabled=true;
+  const ok=await FFAds.showRewarded('life');
+  $('adLife').disabled=false;
+  if(!ok){$('adLife').textContent='No ad available right now';return}
+  S.adLifeUsed=true;S.lives=1;hud();toast('+1 life!');newDrop();
+});
+$('adCharge').addEventListener('click',async()=>{
+  $('adCharge').disabled=true;
+  const ok=await FFAds.showRewarded('charge');
+  $('adCharge').disabled=false;
+  if(!ok){$('adCharge').textContent='No ad available right now';return}
+  S.adChargeUsed=true;S.charges=Math.min(3,S.charges+1);$('adCharge').hidden=true;
+  const d=document.createElement('div');d.className='unlock';d.textContent='You have a '+CATS[eq.cat].ab+' ready for a clutch.';$('ru').appendChild(d);sfx('chime');
+});
+
+/* ---------- save data for accounts ---------- */
+const num=v=>Math.max(0,Math.floor(Number(v)||0));
+window.FFSave={
+  onChange:null,
+  changed(){try{FFSave.onChange&&FFSave.onChange()}catch(e){}},
+  get(){
+    const daily={};
+    try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('ff-daily-'))daily[k.slice(9)]=num(store.get(k,0))}}catch(e){}
+    return{xp,best,eq:{skin:eq.skin,bg:eq.bg,cat:eq.cat},daily};
+  },
+  apply(o){
+    if(!o)return;
+    xp=Math.max(xp,num(o.xp));store.set('ff-xp',xp);
+    best=Math.max(best,num(o.best));store.set('ff-best',best);
+    const e=o.eq||{};
+    if(SKINS[e.skin]&&isUnlocked('skin',e.skin))eq.skin=e.skin;
+    if(BGS[e.bg]&&isUnlocked('bg',e.bg))eq.bg=e.bg;
+    if(CATS[e.cat]&&isUnlocked('cat',e.cat))eq.cat=e.cat;
+    store.set('ff-eq',eq);
+    for(const d in (o.daily||{})){if(/^\d{4}-\d{2}-\d{2}$/.test(d)){const k='ff-daily-'+d;store.set(k,Math.max(num(store.get(k,0)),num(o.daily[d])))}}
+    passHud();hud();
+  }
+};
+
 window.__ff={S,get cat(){return cat},setXP(v){xp=v;store.set('ff-xp',v);passHud()},eq,props:()=>props};
+}
+</script>
+<script type="module">
+const $=id=>document.getElementById(id);
+const show=(id,on)=>{$(id).hidden=!on};
+const msg=t=>{$('acMsg').textContent=t||''};
+const pill=t=>{$('acctBtn').textContent=t};
+$('acctBtn').addEventListener('click',()=>{msg('');show('menu',false);show('acct',true)});
+$('acClose').addEventListener('click',()=>{show('acct',false);show('menu',true)});
+const cfg=(window.FF_CONFIG||{}).firebase;
+if(!cfg||!cfg.apiKey){show('acOff',true);pill('Guest \u00B7 progress saves on this device')}
+else{
+  pill('Guest \u00B7 sign in to save progress');
+  try{
+    const B='https://www.gstatic.com/firebasejs/13.4.0/';
+    const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    const app=initializeApp(cfg),auth=A.getAuth(app),db=F.getFirestore(app);
+    let user=null,timer=0;
+    const ref=()=>F.doc(db,'users',user.uid);
+    const push=async()=>{if(!user)return;await F.setDoc(ref(),{...FFSave.get(),updated:F.serverTimestamp()});$('acSync').textContent='Progress saved to your account.'};
+    const pull=async()=>{
+      const snap=await F.getDoc(ref());
+      if(snap.exists())FFSave.apply(snap.data());
+      await push();
+    };
+    FFSave.onChange=()=>{if(!user)return;clearTimeout(timer);timer=setTimeout(()=>push().catch(()=>{$('acSync').textContent='Couldn\u2019t save just now. It will try again after your next drop.'}),1500)};
+    const ERR={'auth/invalid-credential':'That email and password don\u2019t match.','auth/wrong-password':'That email and password don\u2019t match.','auth/user-not-found':'That email and password don\u2019t match.','auth/email-already-in-use':'There\u2019s already an account with that email. Try Sign in.','auth/weak-password':'Use at least 6 characters for your password.','auth/invalid-email':'That email doesn\u2019t look right.','auth/missing-password':'Type a password first.','auth/popup-closed-by-user':'Sign-in was cancelled.','auth/cancelled-popup-request':'Sign-in was cancelled.','auth/too-many-requests':'Too many tries. Wait a minute, then try again.','auth/network-request-failed':'No connection. Check your internet and try again.','auth/requires-recent-login':'For safety, sign out, sign back in, then delete your account.','auth/unauthorized-domain':'This website isn\u2019t allowed to sign in yet. Add it under Authorized domains in Firebase.'};
+    const err=e=>msg(ERR[e&&e.code]||('Something went wrong ('+((e&&e.code)||'error')+').'));
+    A.onAuthStateChanged(auth,async u=>{
+      user=u;show('acOut',!u);show('acIn',!!u);show('delConfirm',false);
+      if(u){
+        const name=u.displayName||u.email||'Player';
+        $('acWho').textContent='Signed in as '+name+'.';pill(name+' \u00B7 progress saved');
+        try{await pull()}catch(e){msg('Signed in, but saved progress couldn\u2019t load. Check your connection.')}
+      }else{pill('Guest \u00B7 sign in to save progress');$('acSync').textContent=''}
+    });
+    A.getRedirectResult(auth).catch(err);
+    $('gBtn').addEventListener('click',async()=>{
+      msg('');const p=new A.GoogleAuthProvider();
+      try{await A.signInWithPopup(auth,p)}
+      catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')A.signInWithRedirect(auth,p).catch(err);else err(e)}
+    });
+    const creds=()=>[$('em').value.trim(),$('pw').value];
+    $('emForm').addEventListener('submit',async e=>{e.preventDefault();msg('');try{await A.signInWithEmailAndPassword(auth,...creds())}catch(x){err(x)}});
+    $('suBtn').addEventListener('click',async()=>{msg('');try{await A.createUserWithEmailAndPassword(auth,...creds());msg('Account created. Your progress now saves to it.')}catch(x){err(x)}});
+    $('fpBtn').addEventListener('click',async()=>{const em=$('em').value.trim();if(!em){msg('Type your email above first, then tap Forgot password.');return}try{await A.sendPasswordResetEmail(auth,em);msg('If there\u2019s an account for that email, a reset link is on its way.')}catch(x){err(x)}});
+    $('soBtn').addEventListener('click',()=>A.signOut(auth).catch(err));
+    $('delBtn').addEventListener('click',()=>show('delConfirm',true));
+    $('delNo').addEventListener('click',()=>show('delConfirm',false));
+    $('delYes').addEventListener('click',async()=>{
+      const u=user;
+      try{await F.deleteDoc(ref());await A.deleteUser(u);msg('Your account and its saved progress are deleted.')}
+      catch(x){err(x);if(x.code==='auth/requires-recent-login')push().catch(()=>{})}
+    });
+  }catch(e){
+    show('acOff',true);$('acOff').querySelector('p').textContent='Accounts couldn\u2019t load right now (no connection?). You can still play as a guest.';pill('Guest \u00B7 offline');
+  }
 }
 </script>
 </body>

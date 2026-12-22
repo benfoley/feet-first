@@ -97,6 +97,12 @@ Unlocked scenes have longer falls, with more birds, and pay more points. The Dai
 | Snow night | ×1.55 | ×1.35 |
 | Space station | ×1.7, plus low gravity | ×1.5 | Progress and choices are saved in the browser.
 
+## Accounts and ads
+
+- Players start as guests; progress saves on the device. Tap the pill at the top of the menu to sign in with Google or email and sync progress to an account (Firebase). Accounts switch on once `config.js` has a Firebase config. See [RELEASE.md](RELEASE.md).
+- Optional rewarded ads in Classic mode: +1 life when you run out, or +1 ability charge when you have none (each once per run). On the website these are short test ads; real ads come from AdMob in the phone app or the CrazyGames SDK on CrazyGames.
+- [RELEASE.md](RELEASE.md) is the full guide to switching on accounts, earning from ads and releasing on the App Store and Google Play.
+
 ## Tech
 
-One self-contained `index.html`: canvas rendering, the DeviceOrientation API and Web Audio, with no build step and no asset files.
+`index.html` holds the game: canvas rendering, the DeviceOrientation API and Web Audio, with no build step and no asset files. `config.js` holds the account and ad settings, and `firestore.rules` holds the database security rules.
