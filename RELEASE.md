@@ -57,21 +57,23 @@ The game already runs in a browser, so a portal is the fastest way to find out w
 
 ## 3. Turn it into a phone app (Capacitor)
 
-Capacitor wraps a web game as a real iPhone and Android app. On your computer, with Node.js installed:
+The repo already has a ready-made app project in the `app/` folder: Capacitor 9, the AdMob plugin, the app ID `com.benfoley.feetfirst`, and a script that copies the game into the app. The native iPhone and Android projects haven't been generated yet, because they need Node.js 24+ and, for iPhone, a Mac with Xcode.
+
+On your Mac (you need Node.js 24+, and Xcode from the Mac App Store for iPhone):
 
 ```sh
-mkdir feet-first-app && cd feet-first-app
-npm init -y
-npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios
-npx cap init "Feet First" com.benfoley.feetfirst --web-dir www
-mkdir www            # then copy index.html and config.js from the repo into www/
-npx cap add android
-npx cap add ios      # Mac only
-npx cap sync
-npx cap open android # or: npx cap open ios
+git clone https://github.com/benfoley/feet-first
+cd feet-first/app
+npm install
+npm run copy-web
+npx cap add ios        # creates app/ios
+npx cap add android    # creates app/android (needs Android Studio to build)
+npm run ios            # copies the game, syncs, and opens the project in Xcode
 ```
 
-Each time you change the game, copy the new files into `www/` and run `npx cap sync`.
+In Xcode, choose your Apple developer team under **Signing & Capabilities**, plug in your iPhone, and press Run to try it on your own phone.
+
+Each time the game changes, run `npm run sync` (or `npm run ios`) again from `app/`.
 
 ### Real ads in the app (AdMob)
 

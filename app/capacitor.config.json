@@ -1,0 +1,10 @@
+{
+  "appId": "com.benfoley.feetfirst",
+  "appName": "Feet First",
+  "webDir": "www",
+  "backgroundColor": "#241a52",
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "AdMob": {}
+  }
+}

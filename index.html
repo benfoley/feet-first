@@ -146,7 +146,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline
 
 <div class="panel" id="acct" hidden>
   <div class="card">
-    <h2>Your account</h2>
+    <h2 id="acTitle">Your account</h2>
     <div id="acOff" hidden><p>Accounts aren’t switched on for this copy of the game. You can still play as a guest, and your progress saves on this device.</p></div>
     <div id="acOut" hidden>
       <p>Sign in to keep your Cat Pass, coats and best scores on any device. Your guest progress comes with you.</p>
@@ -190,6 +190,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline
     <div id="ru"></div>
     <button class="go" id="again">Drop again</button>
     <button class="go alt" id="adLife" hidden>Watch an ad: +1 life, keep going</button>
+    <button class="go alt" id="adDouble" hidden>Watch an ad: double these points</button>
     <button class="go alt" id="adCharge" hidden>Watch an ad: +1 ability charge</button>
     <button class="go alt" id="copy" hidden>Copy result</button>
     <button class="ghost" id="tomenu">Menu</button>
@@ -502,6 +503,9 @@ function showResult(){
   $('copy').hidden=true;$('again').textContent='Drop again';
   $('adLife').hidden=!(S.mode==='classic'&&S.lives<=0&&!S.adLifeUsed);
   $('adCharge').hidden=!(S.mode==='classic'&&S.lives>0&&S.charges===0&&!S.adChargeUsed);
+  const canDouble=S.mode==='classic'&&!c.lose&&c.pts>=50&&(S.adDoubles||0)<3;
+  $('adDouble').hidden=!canDouble;$('adDouble').disabled=false;
+  if(canDouble)$('adDouble').textContent='Watch an ad: double these points (+'+c.pts+')';
   if(S.mode==='classic'&&S.lives<=0){
     $('rw').textContent='Out of lives';$('rw').style.color='#e0445c';
     $('rp').textContent=S.score;
@@ -782,7 +786,7 @@ async function ready(){
   }
   $('status').textContent='';return true;
 }
-function resetRun(m){S.adLifeUsed=false;S.adChargeUsed=false;S.charges=0;S.purr=0;S.mode=m;S.score=0;S.lives=9;S.level=1;S.streak=0;S.daily=m==='daily'?{date:today(),rng:seeded('feetfirst-'+today()),i:0,res:[]}:null}
+function resetRun(m){S.adDoubles=0;S.adLifeUsed=false;S.adChargeUsed=false;S.charges=0;S.purr=0;S.mode=m;S.score=0;S.lives=9;S.level=1;S.streak=0;S.daily=m==='daily'?{date:today(),rng:seeded('feetfirst-'+today()),i:0,res:[]}:null}
 $('play').addEventListener('click',async()=>{if(await ready()){resetRun('classic');newDrop()}});
 $('daily').addEventListener('click',async()=>{if(await ready()){resetRun('daily');newDrop()}});
 $('openPass').addEventListener('click',()=>{audioInit();renderPass();show('menu',false);show('pass',true)});
@@ -864,6 +868,19 @@ $('adLife').addEventListener('click',async()=>{
   if(!ok){$('adLife').textContent='No ad available right now';return}
   S.adLifeUsed=true;S.lives=1;hud();toast('+1 life!');newDrop();
 });
+$('adDouble').addEventListener('click',async()=>{
+  const b=$('adDouble'),p=cat.pts;b.disabled=true;
+  const ok=await FFAds.showRewarded('double');
+  if(!ok){b.disabled=false;b.textContent='No ad available right now';return}
+  S.adDoubles=(S.adDoubles||0)+1;S.score+=p;
+  const before=xp;xp+=p;store.set('ff-xp',xp);
+  if(S.score>best){best=S.score;store.set('ff-best',best)}
+  FFSave.changed();hud();passHud();
+  b.hidden=true;$('rp').textContent='+'+(p*2);
+  const d=document.createElement('div');d.className='unlock';d.textContent='Points doubled! +'+p+' extra.';$('ru').appendChild(d);
+  for(const u of PASS.filter(t=>t[0]>before&&t[0]<=xp)){const e=document.createElement('div');e.className='unlock';e.textContent='Unlocked: '+nameOf(u[1],u[2])+' '+KIND[u[1]]+'. Equip it in Cat Pass.';$('ru').appendChild(e)}
+  sfx('chime');
+});
 $('adCharge').addEventListener('click',async()=>{
   $('adCharge').disabled=true;
   const ok=await FFAds.showRewarded('charge');
@@ -905,10 +922,18 @@ const $=id=>document.getElementById(id);
 const show=(id,on)=>{$(id).hidden=!on};
 const msg=t=>{$('acMsg').textContent=t||''};
 const pill=t=>{$('acctBtn').textContent=t};
-$('acctBtn').addEventListener('click',()=>{msg('');show('menu',false);show('acct',true)});
-$('acClose').addEventListener('click',()=>{show('acct',false);show('menu',true)});
+let welcome=false;
+try{welcome=!localStorage.getItem('ff-welcomed')}catch(e){}
+const setWelcome=on=>{
+  welcome=on;$('acTitle').textContent=on?'Welcome to Feet First':'Your account';
+  $('acClose').textContent=on?'Play as guest':'Back';$('acClose').className=on?'go':'ghost';
+};
+const finishWelcome=()=>{try{localStorage.setItem('ff-welcomed','1')}catch(e){}setWelcome(false);show('acct',false);show('menu',true)};
+if(welcome){setWelcome(true);show('menu',false);show('acct',true)}
+$('acctBtn').addEventListener('click',()=>{msg('');setWelcome(false);show('menu',false);show('acct',true)});
+$('acClose').addEventListener('click',finishWelcome);
 const cfg=(window.FF_CONFIG||{}).firebase;
-if(!cfg||!cfg.apiKey){show('acOff',true);pill('Guest \u00B7 progress saves on this device')}
+if(!cfg||!cfg.apiKey){show('acOff',true);$('acOff').querySelector('p').textContent='Sign-in is being set up and will be ready soon. For now, play as a guest: everything is free, and your progress saves on this device.';pill('Guest \u00B7 progress saves on this device')}
 else{
   pill('Guest \u00B7 sign in to save progress');
   try{
@@ -932,6 +957,7 @@ else{
         const name=u.displayName||u.email||'Player';
         $('acWho').textContent='Signed in as '+name+'.';pill(name+' \u00B7 progress saved');
         try{await pull()}catch(e){msg('Signed in, but saved progress couldn\u2019t load. Check your connection.')}
+        if(welcome)finishWelcome();
       }else{pill('Guest \u00B7 sign in to save progress');$('acSync').textContent=''}
     });
     A.getRedirectResult(auth).catch(err);
