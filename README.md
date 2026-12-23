@@ -2,7 +2,7 @@
 
 A prototype mobile game: a cat is falling, and you rotate your phone to turn it so it lands on its feet.
 
-**Play:** https://benfoley.github.io/feet-first/ (open on a phone)
+**Play:** https://feetfirstgame.online (open on a phone). The old address, https://benfoley.github.io/feet-first/, redirects there.
 
 The original prototype is kept on the `backup/v0.1-prototype` branch.
 

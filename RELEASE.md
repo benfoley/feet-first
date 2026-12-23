@@ -41,10 +41,10 @@ Checked December 2026. Prices and rules change, so confirm the details on each o
    ```
    These values are meant to be public. Your data is protected by the rules in step 7.
 4. **Build → Authentication → Get started → Sign-in method:** turn on **Email/Password** and **Google** (pick a support email for Google).
-5. **Authentication → Settings → Authorized domains → Add domain:** add `benfoley.github.io`.
+5. **Authentication → Settings → Authorized domains → Add domain:** add `feetfirstgame.online` and `www.feetfirstgame.online` (and `benfoley.github.io` if you still use the old address).
 6. **Build → Firestore Database → Create database:** pick a location (Sydney is closest to Queensland) and choose **production mode**.
 7. **Firestore → Rules:** delete what's there, paste in the contents of `firestore.rules`, and click **Publish**.
-8. Commit `config.js`, or send the config to Claude to commit for you. Then open https://benfoley.github.io/feet-first/, tap the Guest pill, and sign in.
+8. Commit `config.js`, or send the config to Claude to commit for you. Then open https://feetfirstgame.online, tap the Guest pill, and sign in.
 
 ## 2. Web ads on a game portal (quickest way to test earnings)
 

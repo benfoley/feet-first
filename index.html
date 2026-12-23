@@ -787,7 +787,7 @@ async function ready(){
   if(mode!=='touch'&&!sensorOK){
     if(!sensorAsked){$('status').textContent='Asking for motion access\u2026';await enableSensor()}
     await new Promise(r=>setTimeout(r,500));
-    if(!sensorOK){setMode('touch');$('status').textContent='No tilt sensor reached this page, so touch controls are on. Open benfoley.github.io/feet-first on your phone for tilt.';return false}
+    if(!sensorOK){setMode('touch');$('status').textContent='No tilt sensor reached this page, so touch controls are on. Open feetfirstgame.online on your phone for tilt.';return false}
   }
   $('status').textContent='';return true;
 }
@@ -803,7 +803,7 @@ $('again').addEventListener('click',()=>{
 });
 $('tomenu').addEventListener('click',()=>{$('ab').hidden=true;S.state='menu';cat=mkCat(1);props=[];birds=[];show('res',false);show('menu',true);passHud();resetRun('classic');hud()});
 $('copy').addEventListener('click',async()=>{
-  const txt='Feet First daily drop '+S.daily.date+(pname?' \u00B7 '+pname:'')+': '+S.score+' points\n'+S.daily.res.map(r=>r.title.replace(/[!\u2026]/g,'')).join(' / ')+'\nbenfoley.github.io/feet-first';
+  const txt='Feet First daily drop '+S.daily.date+(pname?' \u00B7 '+pname:'')+': '+S.score+' points\n'+S.daily.res.map(r=>r.title.replace(/[!\u2026]/g,'')).join(' / ')+'\nfeetfirstgame.online';
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked here'}
   setTimeout(()=>$('copy').textContent='Copy result',1500);
 });
