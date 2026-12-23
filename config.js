@@ -4,7 +4,15 @@ window.FF_CONFIG = {
   // (Firebase console > Project settings > General > Your apps > SDK setup and configuration > Config).
   // These values are meant to be public; your data is protected by firestore.rules.
   // Leave as null to keep accounts switched off (everyone plays as a guest).
-  firebase: null,
+  firebase: {
+    apiKey: "AIzaSyCAoHDBDaVIKDck-YY2nOLijKLT6NfA5hg",
+    authDomain: "feet-first-game.firebaseapp.com",
+    projectId: "feet-first-game",
+    storageBucket: "feet-first-game.firebasestorage.app",
+    messagingSenderId: "255739226867",
+    appId: "1:255739226867:web:389b4e14caf2e6f5dea586",
+    measurementId: "G-TJK6MNR471"
+  },
 
   // Rewarded video ads in the phone app (AdMob). Paste your rewarded ad unit IDs.
   // On the website these are ignored and a short test ad is shown instead.
