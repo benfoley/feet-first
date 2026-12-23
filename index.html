@@ -147,6 +147,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline
 <div class="panel" id="acct" hidden>
   <div class="card">
     <h2 id="acTitle">Your account</h2>
+    <form id="nameForm" novalidate>
+      <label for="pn">Player name<input id="pn" maxlength="16" autocomplete="nickname" placeholder="Pick a name other players can see"></label>
+      <button class="go alt" type="submit" id="pnSave">Save name</button>
+      <p class="muted" id="pnMsg" role="status"></p>
+    </form>
     <div id="acOff" hidden><p>Accounts aren’t switched on for this copy of the game. You can still play as a guest, and your progress saves on this device.</p></div>
     <div id="acOut" hidden>
       <p>Sign in to keep your Cat Pass, coats and best scores on any device. Your guest progress comes with you.</p>
@@ -798,7 +803,7 @@ $('again').addEventListener('click',()=>{
 });
 $('tomenu').addEventListener('click',()=>{$('ab').hidden=true;S.state='menu';cat=mkCat(1);props=[];birds=[];show('res',false);show('menu',true);passHud();resetRun('classic');hud()});
 $('copy').addEventListener('click',async()=>{
-  const txt='Feet First daily drop '+S.daily.date+': '+S.score+' points\n'+S.daily.res.map(r=>r.title.replace(/[!\u2026]/g,'')).join(' / ')+'\nbenfoley.github.io/feet-first';
+  const txt='Feet First daily drop '+S.daily.date+(pname?' \u00B7 '+pname:'')+': '+S.score+' points\n'+S.daily.res.map(r=>r.title.replace(/[!\u2026]/g,'')).join(' / ')+'\nbenfoley.github.io/feet-first';
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked here'}
   setTimeout(()=>$('copy').textContent='Copy result',1500);
 });
@@ -890,6 +895,32 @@ $('adCharge').addEventListener('click',async()=>{
   const d=document.createElement('div');d.className='unlock';d.textContent='You have a '+CATS[eq.cat].ab+' ready for a clutch.';$('ru').appendChild(d);sfx('chime');
 });
 
+/* ---------- player name ---------- */
+let pname=store.get('ff-name','');
+const BAD=['fuck','shit','cunt','bitch','nigg','fag','dick','cock','puss','slut','whore','rape','nazi','porn','sex','penis','vagina','twat','wank','bastard','retard','hitler','kkk'];
+function checkName(v){
+  v=(v||'').trim();
+  if(v.length<3)return 'Use at least 3 characters.';
+  if(v.length>16)return 'Use 16 characters or fewer.';
+  if(!/^[A-Za-z0-9 _.-]+$/.test(v))return 'Use letters, numbers, spaces, dots, dashes or underscores.';
+  const flat=v.toLowerCase().replace(/[^a-z]/g,'').replace(/0/g,'o');
+  if(BAD.some(w=>flat.includes(w)))return 'Please pick a different name.';
+  return null;
+}
+window.FFName={
+  get:()=>pname,
+  render(){const i=$('pn');if(i&&document.activeElement!==i)i.value=pname;try{FFName.onChange&&FFName.onChange()}catch(e){}},
+  onChange:null
+};
+$('nameForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('pn').value.trim(),err=checkName(v);
+  if(err){$('pnMsg').textContent=err;return}
+  pname=v;store.set('ff-name',pname);$('pnMsg').textContent='Saved. Hi, '+pname+'!';
+  FFName.render();FFSave.changed();
+});
+FFName.render();
+
 /* ---------- save data for accounts ---------- */
 const num=v=>Math.max(0,Math.floor(Number(v)||0));
 window.FFSave={
@@ -898,9 +929,10 @@ window.FFSave={
   get(){
     const daily={};
     try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('ff-daily-'))daily[k.slice(9)]=num(store.get(k,0))}}catch(e){}
-    return{xp,best,eq:{skin:eq.skin,bg:eq.bg,cat:eq.cat},daily};
+    return{xp,best,eq:{skin:eq.skin,bg:eq.bg,cat:eq.cat},daily,name:pname};
   },
   apply(o){
+    if(o&&typeof o.name==='string'&&!checkName(o.name)){pname=o.name.trim();store.set('ff-name',pname);FFName.render()}
     if(!o)return;
     xp=Math.max(xp,num(o.xp));store.set('ff-xp',xp);
     best=Math.max(best,num(o.best));store.set('ff-best',best);
@@ -921,7 +953,17 @@ window.__ff={S,get cat(){return cat},setXP(v){xp=v;store.set('ff-xp',v);passHud(
 const $=id=>document.getElementById(id);
 const show=(id,on)=>{$(id).hidden=!on};
 const msg=t=>{$('acMsg').textContent=t||''};
+let pillState='guest-off',authName='';
 const pill=t=>{$('acctBtn').textContent=t};
+const pn=()=>(window.FFName&&FFName.get())||'';
+const refreshPill=()=>{
+  const n=pn();
+  if(pillState==='in')pill((n||authName)+' \u00B7 progress saved');
+  else if(pillState==='guest-on')pill((n?n+' (guest)':'Guest')+' \u00B7 sign in to save progress');
+  else if(pillState==='offline')pill((n||'Guest')+' \u00B7 offline');
+  else pill((n?n+' (guest)':'Guest')+' \u00B7 progress saves on this device');
+};
+if(window.FFName)FFName.onChange=refreshPill;
 let welcome=false;
 try{welcome=!localStorage.getItem('ff-welcomed')}catch(e){}
 const setWelcome=on=>{
@@ -933,9 +975,9 @@ if(welcome){setWelcome(true);show('menu',false);show('acct',true)}
 $('acctBtn').addEventListener('click',()=>{msg('');setWelcome(false);show('menu',false);show('acct',true)});
 $('acClose').addEventListener('click',finishWelcome);
 const cfg=(window.FF_CONFIG||{}).firebase;
-if(!cfg||!cfg.apiKey){show('acOff',true);$('acOff').querySelector('p').textContent='Sign-in is being set up and will be ready soon. For now, play as a guest: everything is free, and your progress saves on this device.';pill('Guest \u00B7 progress saves on this device')}
+if(!cfg||!cfg.apiKey){show('acOff',true);$('acOff').querySelector('p').textContent='Sign-in is being set up and will be ready soon. For now, play as a guest: everything is free, and your progress saves on this device.';pillState='guest-off';refreshPill()}
 else{
-  pill('Guest \u00B7 sign in to save progress');
+  pillState='guest-on';refreshPill();
   try{
     const B='https://www.gstatic.com/firebasejs/13.4.0/';
     const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
@@ -955,10 +997,10 @@ else{
       user=u;show('acOut',!u);show('acIn',!!u);show('delConfirm',false);
       if(u){
         const name=u.displayName||u.email||'Player';
-        $('acWho').textContent='Signed in as '+name+'.';pill(name+' \u00B7 progress saved');
+        $('acWho').textContent='Signed in as '+(u.email||name)+'.';authName=name;pillState='in';refreshPill();
         try{await pull()}catch(e){msg('Signed in, but saved progress couldn\u2019t load. Check your connection.')}
         if(welcome)finishWelcome();
-      }else{pill('Guest \u00B7 sign in to save progress');$('acSync').textContent=''}
+      }else{pillState='guest-on';refreshPill();$('acSync').textContent=''}
     });
     A.getRedirectResult(auth).catch(err);
     $('gBtn').addEventListener('click',async()=>{
@@ -979,7 +1021,7 @@ else{
       catch(x){err(x);if(x.code==='auth/requires-recent-login')push().catch(()=>{})}
     });
   }catch(e){
-    show('acOff',true);$('acOff').querySelector('p').textContent='Accounts couldn\u2019t load right now (no connection?). You can still play as a guest.';pill('Guest \u00B7 offline');
+    show('acOff',true);$('acOff').querySelector('p').textContent='Accounts couldn\u2019t load right now (no connection?). You can still play as a guest.';pillState='offline';refreshPill();
   }
 }
 </script>

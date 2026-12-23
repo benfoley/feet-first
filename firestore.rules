@@ -3,7 +3,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // Each player can read and write only their own save.
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && (!('name' in request.resource.data)
+            || (request.resource.data.name is string && request.resource.data.name.size() <= 16));
     }
   }
 }

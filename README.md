@@ -100,6 +100,7 @@ Unlocked scenes have longer falls, with more birds, and pay more points. The Dai
 ## Accounts and ads
 
 - Players start as guests; progress saves on the device. Tap the pill at the top of the menu to sign in with Google or email and sync progress to an account (Firebase). Accounts switch on once `config.js` has a Firebase config. See [RELEASE.md](RELEASE.md).
+- Players can set a **player name** (3–16 letters, numbers, spaces, dots, dashes or underscores, with a basic rude-word filter) in the account panel. It saves on the device and, when signed in, in the account's save. Real names and emails are never stored in the database.
 - Optional rewarded ads in Classic mode: +1 life when you run out, or +1 ability charge when you have none (each once per run). On the website these are short test ads; real ads come from AdMob in the phone app or the CrazyGames SDK on CrazyGames.
 - [RELEASE.md](RELEASE.md) is the full guide to switching on accounts, earning from ads and releasing on the App Store and Google Play.
 
